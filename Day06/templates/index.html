@@ -1,0 +1,110 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Protein Calculator</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+    <h1>Protein Molecular Weight Calculator</h1>
+
+    <form method="POST" enctype="multipart/form-data">
+        <input type="file" name="fasta_file" accept=".fasta,.fa,.txt" required>
+        <button type="submit">Analyze Protein</button>
+    </form>
+
+    {% if error %}
+        <p style="color: red;">{{ error }}</p>
+    {% endif %}
+
+    {% for result in results %}
+
+        <hr>
+
+        <h2>{{ result.name }}</h2>
+
+        <p>Length: {{ result.length }} amino acids</p>
+
+        <p>Molecular Weight: {{ result.weight }} Da</p>
+
+        <h3>Amino Acid Composition</h3>
+
+        <ul>
+            {% for amino_acid, percentage in result.composition.items() %}
+                <li>{{ amino_acid }}: {{ percentage }}%</li>
+            {% endfor %}
+        </ul>
+
+        <h3>Hydrophobicity Analysis</h3>
+
+        <p>GRAVY Score: <strong>{{ result.gravy }}</strong></p>
+
+        {% if result.gravy > 0 %}
+            <p style="color: green;">Classification: Hydrophobic</p>
+        {% elif result.gravy < 0 %}
+            <p style="color: blue;">Classification: Hydrophilic</p>
+        {% else %}
+            <p>Classification: Neutral</p>
+        {% endif %}
+
+        <h3>Hydropathy Plot</h3>
+
+        <p>
+            This graph shows the average hydropathy along the protein sequence.
+        </p>
+
+        <canvas id="chart-{{ loop.index }}" width="600" height="300"></canvas>
+
+        <script>
+            const profile{{ loop.index }} = {{ result.hydropathy_profile | tojson }};
+            const labels{{ loop.index }} = profile{{ loop.index }}.map(
+                (_, index) => index + 10
+            );
+
+            new Chart(
+                document.getElementById("chart-{{ loop.index }}"),
+                {
+                    type: "line",
+                    data: {
+                        labels: labels{{ loop.index }},
+                        datasets: [{
+                            label: "Hydropathy",
+                            data: profile{{ loop.index }},
+                            borderWidth: 2,
+                            pointRadius: 0,
+                            tension: 0.2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                display: true
+                            }
+                        },
+                        scales: {
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: "Position in protein sequence"
+                                }
+                            },
+                            y: {
+                                title: {
+                                    display: true,
+                                    text: "Hydropathy score"
+                                }
+                            }
+                        }
+                    }
+                }
+            );
+        </script>
+
+    {% endfor %}
+
+</body>
+</html>
